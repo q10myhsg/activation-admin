@@ -1,0 +1,699 @@
+// 激活码管理系统 - Popup JS
+
+// 全局状态
+let config = {
+  apiBaseUrl: '',
+  apiKey: ''
+};
+let currentAuthCode = null;
+let currentDevice = null;
+let authCodePage = 1;
+let devicePage = 1;
+
+// DOM 元素
+const elements = {
+  apiBaseUrl: document.getElementById('apiBaseUrl'),
+  apiKey: document.getElementById('apiKey'),
+  saveConfig: document.getElementById('saveConfig'),
+  // 标签页
+  tabBtns: document.querySelectorAll('.tab-btn'),
+  tabContents: document.querySelectorAll('.tab-content'),
+  // 激活码相关
+  duration: document.getElementById('duration'),
+  count: document.getElementById('count'),
+  packageType: document.getElementById('packageType'),
+  clientType: document.getElementById('clientType'),
+  generateBtn: document.getElementById('generateBtn'),
+  authCodeInput: document.getElementById('authCodeInput'),
+  queryAuthCodeBtn: document.getElementById('queryAuthCodeBtn'),
+  filterStatus: document.getElementById('filterStatus'),
+  listAuthCodesBtn: document.getElementById('listAuthCodesBtn'),
+  authCodeDetail: document.getElementById('authCodeDetail'),
+  authCodeDetailCard: document.getElementById('authCodeDetailCard'),
+  authCodeList: document.getElementById('authCodeList'),
+  authCodeListContainer: document.getElementById('authCodeListContainer'),
+  generatedCodes: document.getElementById('generatedCodes'),
+  generatedCodesText: document.getElementById('generatedCodesText'),
+  copyGeneratedBtn: document.getElementById('copyGeneratedBtn'),
+  updateAuthCodeBtn: document.getElementById('updateAuthCodeBtn'),
+  deleteAuthCodeBtn: document.getElementById('deleteAuthCodeBtn'),
+  copyAuthCodeBtn: document.getElementById('copyAuthCodeBtn'),
+  // 设备相关
+  machineCodeInput: document.getElementById('machineCodeInput'),
+  queryDeviceBtn: document.getElementById('queryDeviceBtn'),
+  filterClientType: document.getElementById('filterClientType'),
+  listDevicesBtn: document.getElementById('listDevicesBtn'),
+  deviceDetail: document.getElementById('deviceDetail'),
+  deviceDetailCard: document.getElementById('deviceDetailCard'),
+  deviceList: document.getElementById('deviceList'),
+  deviceListContainer: document.getElementById('deviceListContainer'),
+  unbindDeviceBtn: document.getElementById('unbindDeviceBtn'),
+  deleteDeviceBtn: document.getElementById('deleteDeviceBtn'),
+  // 修改弹窗
+  updateModal: document.getElementById('updateModal'),
+  updateDuration: document.getElementById('updateDuration'),
+  updatePackageType: document.getElementById('updatePackageType'),
+  updateStatus: document.getElementById('updateStatus'),
+  unbindMachine: document.getElementById('unbindMachine'),
+  confirmUpdateBtn: document.getElementById('confirmUpdateBtn'),
+  cancelUpdateBtn: document.getElementById('cancelUpdateBtn'),
+  // 提示
+  toast: document.getElementById('toast')
+};
+
+// 初始化
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadConfig();
+  initEventListeners();
+});
+
+// 加载配置
+async function loadConfig() {
+  const result = await chrome.storage.local.get(['apiBaseUrl', 'apiKey']);
+  config.apiBaseUrl = result.apiBaseUrl || '';
+  config.apiKey = result.apiKey || '';
+  
+  elements.apiBaseUrl.value = config.apiBaseUrl;
+  elements.apiKey.value = config.apiKey;
+}
+
+// 保存配置
+elements.saveConfig.addEventListener('click', async () => {
+  config.apiBaseUrl = elements.apiBaseUrl.value.trim();
+  config.apiKey = elements.apiKey.value.trim();
+  
+  if (!config.apiBaseUrl || !config.apiKey) {
+    showToast('请填写完整的配置信息');
+    return;
+  }
+  
+  await chrome.storage.local.set({
+    apiBaseUrl: config.apiBaseUrl,
+    apiKey: config.apiKey
+  });
+  
+  showToast('配置已保存');
+});
+
+// 初始化事件监听
+function initEventListeners() {
+  // 标签页切换
+  elements.tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabId = btn.dataset.tab;
+      switchTab(tabId);
+    });
+  });
+  
+  // 生成激活码
+  elements.generateBtn.addEventListener('click', generateAuthCodes);
+  
+  // 查询激活码
+  elements.queryAuthCodeBtn.addEventListener('click', queryAuthCode);
+  elements.authCodeInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') queryAuthCode();
+  });
+  
+  // 列出激活码
+  elements.listAuthCodesBtn.addEventListener('click', () => listAuthCodes(1));
+  
+  // 激活码操作
+  elements.copyAuthCodeBtn.addEventListener('click', copyAuthCode);
+  elements.updateAuthCodeBtn.addEventListener('click', showUpdateModal);
+  elements.deleteAuthCodeBtn.addEventListener('click', deleteAuthCode);
+  elements.copyGeneratedBtn.addEventListener('click', copyGeneratedCodes);
+  
+  // 查询设备
+  elements.queryDeviceBtn.addEventListener('click', queryDevice);
+  elements.machineCodeInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') queryDevice();
+  });
+  
+  // 列出设备
+  elements.listDevicesBtn.addEventListener('click', () => listDevices(1));
+  
+  // 设备操作
+  elements.unbindDeviceBtn.addEventListener('click', unbindDevice);
+  elements.deleteDeviceBtn.addEventListener('click', deleteDevice);
+  
+  // 修改弹窗
+  elements.confirmUpdateBtn.addEventListener('click', confirmUpdate);
+  elements.cancelUpdateBtn.addEventListener('click', hideUpdateModal);
+}
+
+// 切换标签页
+function switchTab(tabId) {
+  elements.tabBtns.forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  elements.tabContents.forEach(content => {
+    content.classList.toggle('active', content.id === tabId);
+  });
+}
+
+// API 请求
+async function apiRequest(endpoint, data) {
+  if (!config.apiBaseUrl || !config.apiKey) {
+    showToast('请先配置 API 地址和管理端 Key');
+    throw new Error('未配置');
+  }
+  
+  const url = `${config.apiBaseUrl}${endpoint}`;
+  
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': config.apiKey
+      },
+      body: JSON.stringify(data)
+    });
+    
+    const result = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(result.message || `请求失败: ${response.status}`);
+    }
+    
+    return result;
+  } catch (error) {
+    showToast(error.message);
+    throw error;
+  }
+}
+
+// 显示提示
+function showToast(message) {
+  elements.toast.textContent = message;
+  elements.toast.classList.add('show');
+  setTimeout(() => {
+    elements.toast.classList.remove('show');
+  }, 3000);
+}
+
+// ==================== 激活码管理 ====================
+
+// 生成激活码
+async function generateAuthCodes() {
+  const data = {
+    duration: parseInt(elements.duration.value),
+    count: parseInt(elements.count.value),
+    package_type: elements.packageType.value,
+    client_type: elements.clientType.value
+  };
+  
+  try {
+    const result = await apiRequest('/auth/generate', data);
+    
+    if (result.status === 'success') {
+      elements.generatedCodesText.value = result.data.auth_codes.join('\n');
+      elements.generatedCodes.style.display = 'block';
+      elements.authCodeDetail.style.display = 'none';
+      elements.authCodeList.style.display = 'none';
+      showToast('激活码生成成功');
+    } else {
+      showToast(result.message || '生成失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 查询单个激活码
+async function queryAuthCode() {
+  const authCode = elements.authCodeInput.value.trim();
+  if (!authCode) {
+    showToast('请输入激活码');
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/auth/info', { auth_code: authCode });
+    
+    if (result.status === 'success') {
+      currentAuthCode = result.data;
+      renderAuthCodeDetail(result.data);
+      elements.authCodeDetail.style.display = 'block';
+      elements.authCodeList.style.display = 'none';
+      elements.generatedCodes.style.display = 'none';
+    } else {
+      showToast(result.message || '查询失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 渲染激活码详情
+function renderAuthCodeDetail(data) {
+  let html = `
+    <div class="item"><span class="label">激活码:</span><span class="value">${data.auth_code}</span></div>
+    <div class="item"><span class="label">状态:</span><span class="value"><span class="status-tag ${data.status}">${getStatusText(data.status)}</span></span></div>
+    <div class="item"><span class="label">有效期:</span><span class="value">${data.duration}天</span></div>
+    <div class="item"><span class="label">套餐:</span><span class="value">${getPackageText(data.package_type)}</span></div>
+    <div class="item"><span class="label">客户端:</span><span class="value">${getClientTypeText(data.client_type)}</span></div>
+    <div class="item"><span class="label">生成时间:</span><span class="value">${formatDate(data.generate_date)}</span></div>
+    <div class="item"><span class="label">激活时间:</span><span class="value">${data.activated_date ? formatDate(data.activated_date) : '-'}</span></div>
+    <div class="item"><span class="label">过期时间:</span><span class="value">${data.expiry_date ? formatDate(data.expiry_date) : '-'}</span></div>
+    <div class="item"><span class="label">机器码:</span><span class="value">${data.machine_code || '-'}</span></div>
+  `;
+  
+  elements.authCodeDetailCard.innerHTML = html;
+}
+
+// 列出激活码
+async function listAuthCodes(page = 1) {
+  authCodePage = page;
+  
+  const data = {
+    page: page,
+    page_size: 20
+  };
+  
+  if (elements.filterStatus.value) {
+    data.status = elements.filterStatus.value;
+  }
+  
+  try {
+    const result = await apiRequest('/auth/list', data);
+    
+    if (result.status === 'success') {
+      renderAuthCodeList(result.data);
+    } else {
+      showToast(result.message || '获取列表失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 渲染激活码列表
+function renderAuthCodeList(data) {
+  if (!data.items || data.items.length === 0) {
+    elements.authCodeListContainer.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无数据</p>';
+    elements.authCodeList.style.display = 'block';
+    elements.authCodeDetail.style.display = 'none';
+    elements.generatedCodes.style.display = 'none';
+    return;
+  }
+  
+  let html = data.items.map(item => `
+    <div class="list-item" data-auth-code="${item.auth_code}">
+      <div class="title">${item.auth_code}</div>
+      <div class="meta">
+        <span>${getStatusText(item.status)}</span>
+        <span>${item.duration}天</span>
+        <span>${getPackageText(item.package_type)}</span>
+        <span>${item.machine_code ? '已绑定' : '未绑定'}</span>
+      </div>
+    </div>
+  `).join('');
+  
+  elements.authCodeListContainer.innerHTML = html;
+  elements.authCodeList.style.display = 'block';
+  elements.authCodeDetail.style.display = 'none';
+  elements.generatedCodes.style.display = 'none';
+  
+  // 添加点击事件
+  document.querySelectorAll('.list-item[data-auth-code]').forEach(item => {
+    item.addEventListener('click', async () => {
+      elements.authCodeInput.value = item.dataset.authCode;
+      await queryAuthCode();
+    });
+  });
+  
+  // 分页
+  renderPagination('authCode', data.total, data.page, data.page_size);
+}
+
+// 复制激活码
+function copyAuthCode() {
+  if (currentAuthCode) {
+    navigator.clipboard.writeText(currentAuthCode.auth_code);
+    showToast('已复制到剪贴板');
+  }
+}
+
+// 复制生成的激活码
+function copyGeneratedCodes() {
+  const text = elements.generatedCodesText.value;
+  navigator.clipboard.writeText(text);
+  showToast('已复制到剪贴板');
+}
+
+// 显示修改弹窗
+function showUpdateModal() {
+  if (!currentAuthCode) {
+    showToast('请先选择一个激活码');
+    return;
+  }
+  elements.updateModal.classList.add('show');
+}
+
+// 隐藏修改弹窗
+function hideUpdateModal() {
+  elements.updateModal.classList.remove('show');
+}
+
+// 确认修改
+async function confirmUpdate() {
+  const updateData = {};
+  
+  if (elements.updateDuration.value) {
+    updateData.duration = parseInt(elements.updateDuration.value);
+  }
+  if (elements.updatePackageType.value) {
+    updateData.package_type = elements.updatePackageType.value;
+  }
+  if (elements.updateStatus.value) {
+    updateData.status = elements.updateStatus.value;
+  }
+  if (elements.unbindMachine.checked) {
+    updateData.unbind_machine = true;
+  }
+  
+  if (Object.keys(updateData).length === 0) {
+    showToast('请选择要修改的内容');
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/auth/update', {
+      auth_code: currentAuthCode.auth_code,
+      update_data: updateData
+    });
+    
+    if (result.status === 'success') {
+      showToast('修改成功');
+      hideUpdateModal();
+      // 刷新详情
+      await queryAuthCode();
+    } else {
+      showToast(result.message || '修改失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 删除激活码
+async function deleteAuthCode() {
+  if (!currentAuthCode) {
+    showToast('请先选择一个激活码');
+    return;
+  }
+  
+  if (!confirm('确定要删除这个激活码吗？此操作不可恢复。')) {
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/auth/delete', {
+      auth_code: currentAuthCode.auth_code
+    });
+    
+    if (result.status === 'success') {
+      showToast('删除成功');
+      elements.authCodeDetail.style.display = 'none';
+      currentAuthCode = null;
+      // 刷新列表
+      await listAuthCodes(authCodePage);
+    } else {
+      showToast(result.message || '删除失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// ==================== 设备管理 ====================
+
+// 查询设备
+async function queryDevice() {
+  const machineCode = elements.machineCodeInput.value.trim();
+  const clientType = elements.filterClientType.value || 'browser-extension';
+  
+  if (!machineCode) {
+    showToast('请输入机器码');
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/device/info', { 
+      machine_code: machineCode,
+      client_type: clientType
+    });
+    
+    if (result.status === 'success') {
+      currentDevice = result.data;
+      renderDeviceDetail(result.data);
+      elements.deviceDetail.style.display = 'block';
+      elements.deviceList.style.display = 'none';
+    } else {
+      showToast(result.message || '查询失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 渲染设备详情
+function renderDeviceDetail(data) {
+  let html = `
+    <div class="item"><span class="label">机器码:</span><span class="value">${data.machine_code}</span></div>
+    <div class="item"><span class="label">客户端:</span><span class="value">${getClientTypeText(data.client_type)}</span></div>
+    <div class="item"><span class="label">激活状态:</span><span class="value">${data.is_active ? '已激活' : '未激活'}</span></div>
+    <div class="item"><span class="label">激活码:</span><span class="value">${data.auth_code || '-'}</span></div>
+    <div class="item"><span class="label">套餐:</span><span class="value">${data.package_type ? getPackageText(data.package_type) : '-'}</span></div>
+    <div class="item"><span class="label">激活时间:</span><span class="value">${data.activated_date ? formatDate(data.activated_date) : '-'}</span></div>
+    <div class="item"><span class="label">过期时间:</span><span class="value">${data.expiry_date ? formatDate(data.expiry_date) : '-'}</span></div>
+    <div class="item"><span class="label">剩余天数:</span><span class="value">${data.days_remaining === -1 ? '永久' : data.days_remaining + '天'}</span></div>
+    <div class="item"><span class="label">首次激活:</span><span class="value">${data.first_activation ? '是' : '否'}</span></div>
+  `;
+  
+  // 权限信息
+  if (data.permissions) {
+    html += `<div class="permissions-card"><h4>功能权限</h4>`;
+    
+    if (data.permissions.prompt_word) {
+      html += `<div class="perm-item"><span>提示词管理:</span><span>${data.permissions.prompt_word.daily_limit === -1 ? '无限制' : '每天' + data.permissions.prompt_word.daily_limit + '次'}</span></div>`;
+    }
+    if (data.permissions.download) {
+      html += `<div class="perm-item"><span>下载功能:</span><span>${data.permissions.download.daily_limit === -1 ? '无限制' : '每天' + data.permissions.download.daily_limit + '次'}</span></div>`;
+    }
+    if (data.permissions.search) {
+      if (data.permissions.search.high_value_notes) {
+        html += `<div class="perm-item"><span>高价值笔记:</span><span>${data.permissions.search.high_value_notes.daily_limit === -1 ? '无限制' : '每天' + data.permissions.search.high_value_notes.daily_limit + '次'}</span></div>`;
+      }
+      if (data.permissions.search.keyword_expansion) {
+        html += `<div class="perm-item"><span>关键词拓展:</span><span>${data.permissions.search.keyword_expansion.daily_limit === -1 ? '无限制' : '每天' + data.permissions.search.keyword_expansion.daily_limit + '次'}</span></div>`;
+      }
+    }
+    
+    html += `</div>`;
+  }
+  
+  elements.deviceDetailCard.innerHTML = html;
+}
+
+// 列出设备
+async function listDevices(page = 1) {
+  devicePage = page;
+  
+  const data = {
+    page: page,
+    page_size: 20
+  };
+  
+  if (elements.filterClientType.value) {
+    data.client_type = elements.filterClientType.value;
+  }
+  
+  try {
+    const result = await apiRequest('/device/list', data);
+    
+    if (result.status === 'success') {
+      renderDeviceList(result.data);
+    } else {
+      showToast(result.message || '获取列表失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 渲染设备列表
+function renderDeviceList(data) {
+  if (!data.items || data.items.length === 0) {
+    elements.deviceListContainer.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无数据</p>';
+    elements.deviceList.style.display = 'block';
+    elements.deviceDetail.style.display = 'none';
+    return;
+  }
+  
+  let html = data.items.map(item => `
+    <div class="list-item" data-machine-code="${item.machine_code}" data-client-type="${item.client_type}">
+      <div class="title">${item.machine_code}</div>
+      <div class="meta">
+        <span>${getClientTypeText(item.client_type)}</span>
+        <span>${item.is_active ? '已激活' : '未激活'}</span>
+        <span>${item.expired ? '已过期' : '有效'}</span>
+        <span>${item.days_remaining === -1 ? '永久' : item.days_remaining + '天'}</span>
+      </div>
+    </div>
+  `).join('');
+  
+  elements.deviceListContainer.innerHTML = html;
+  elements.deviceList.style.display = 'block';
+  elements.deviceDetail.style.display = 'none';
+  
+  // 添加点击事件
+  document.querySelectorAll('.list-item[data-machine-code]').forEach(item => {
+    item.addEventListener('click', async () => {
+      elements.machineCodeInput.value = item.dataset.machineCode;
+      elements.filterClientType.value = item.dataset.clientType;
+      await queryDevice();
+    });
+  });
+  
+  // 分页
+  renderPagination('device', data.total, data.page, data.page_size);
+}
+
+// 解除设备绑定
+async function unbindDevice() {
+  if (!currentDevice) {
+    showToast('请先选择一个设备');
+    return;
+  }
+  
+  if (!confirm('确定要解除该设备的绑定吗？')) {
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/device/unbind', {
+      machine_code: currentDevice.machine_code,
+      client_type: currentDevice.client_type
+    });
+    
+    if (result.status === 'success') {
+      showToast('解绑成功');
+      // 刷新详情
+      await queryDevice();
+    } else {
+      showToast(result.message || '解绑失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 删除设备
+async function deleteDevice() {
+  if (!currentDevice) {
+    showToast('请先选择一个设备');
+    return;
+  }
+  
+  if (!confirm('确定要删除这个设备记录吗？')) {
+    return;
+  }
+  
+  try {
+    const result = await apiRequest('/device/delete', {
+      machine_code: currentDevice.machine_code,
+      client_type: currentDevice.client_type
+    });
+    
+    if (result.status === 'success') {
+      showToast('删除成功');
+      elements.deviceDetail.style.display = 'none';
+      currentDevice = null;
+      // 刷新列表
+      await listDevices(devicePage);
+    } else {
+      showToast(result.message || '删除失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// ==================== 辅助函数 ====================
+
+// 渲染分页
+function renderPagination(type, total, page, pageSize) {
+  const totalPages = Math.ceil(total / pageSize);
+  const paginationEl = type === 'authCode' ? 
+    document.getElementById('authCodePagination') : 
+    document.getElementById('devicePagination');
+  
+  if (totalPages <= 1) {
+    paginationEl.innerHTML = '';
+    return;
+  }
+  
+  let html = `
+    <button ${page <= 1 ? 'disabled' : ''} data-page="${page - 1}">上一页</button>
+    <span>${page} / ${totalPages}</span>
+    <button ${page >= totalPages ? 'disabled' : ''} data-page="${page + 1}">下一页</button>
+  `;
+  
+  paginationEl.innerHTML = html;
+  
+  paginationEl.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const newPage = parseInt(btn.dataset.page);
+      if (type === 'authCode') {
+        await listAuthCodes(newPage);
+      } else {
+        await listDevices(newPage);
+      }
+    });
+  });
+}
+
+// 状态文本
+function getStatusText(status) {
+  const map = {
+    'unused': '未使用',
+    'used': '已使用',
+    'expired': '已过期',
+    'revoked': '已吊销'
+  };
+  return map[status] || status;
+}
+
+// 套餐文本
+function getPackageText(type) {
+  const map = {
+    'basic': '基础版',
+    'premium': '高级版',
+    'lifetime': '永久版'
+  };
+  return map[type] || type;
+}
+
+// 客户端类型文本
+function getClientTypeText(type) {
+  const map = {
+    'browser-extension': '浏览器插件',
+    'pc-client': 'PC客户端'
+  };
+  return map[type] || type;
+}
+
+// 格式化日期
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const date = new Date(dateStr);
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}

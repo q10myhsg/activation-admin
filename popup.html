@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>激活码管理</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 配置区域 -->
+    <div class="config-section">
+      <h3>⚙️ 配置</h3>
+      <div class="form-group">
+        <label for="apiBaseUrl">API 地址</label>
+        <input type="text" id="apiBaseUrl" placeholder="https://api.example.com/v1">
+      </div>
+      <div class="form-group">
+        <label for="apiKey">管理端 API Key</label>
+        <input type="password" id="apiKey" placeholder="输入管理员 API Key">
+      </div>
+      <button id="saveConfig" class="btn btn-primary">保存配置</button>
+    </div>
+
+    <!-- 导航标签 -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="auth-codes">激活码管理</button>
+      <button class="tab-btn" data-tab="devices">设备管理</button>
+    </div>
+
+    <!-- 激活码管理 -->
+    <div id="auth-codes" class="tab-content active">
+      <div class="action-section">
+        <h3>📝 生成激活码</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="duration">有效期（天）</label>
+            <select id="duration">
+              <option value="1">1天</option>
+              <option value="7">7天</option>
+              <option value="30" selected>30天</option>
+              <option value="365">365天</option>
+              <option value="-1">永久</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="count">数量</label>
+            <input type="number" id="count" value="1" min="1" max="100">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="packageType">套餐类型</label>
+            <select id="packageType">
+              <option value="basic">基础版</option>
+              <option value="premium" selected>高级版</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="clientType">客户端类型</label>
+            <select id="clientType">
+              <option value="browser-extension" selected>浏览器插件</option>
+              <option value="pc-client">PC客户端</option>
+            </select>
+          </div>
+        </div>
+        <button id="generateBtn" class="btn btn-success">生成激活码</button>
+      </div>
+
+      <div class="filter-section">
+        <h3>🔍 查询激活码</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="authCodeInput">激活码</label>
+            <input type="text" id="authCodeInput" placeholder="输入激活码查询">
+          </div>
+          <button id="queryAuthCodeBtn" class="btn btn-primary">查询</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="filterStatus">状态筛选</label>
+            <select id="filterStatus">
+              <option value="">全部</option>
+              <option value="unused">未使用</option>
+              <option value="used">已使用</option>
+              <option value="expired">已过期</option>
+              <option value="revoked">已吊销</option>
+            </select>
+          </div>
+          <button id="listAuthCodesBtn" class="btn btn-secondary">列出全部</button>
+        </div>
+      </div>
+
+      <!-- 激活码详情 -->
+      <div id="authCodeDetail" class="detail-section" style="display:none;">
+        <h3>📋 激活码详情</h3>
+        <div class="detail-card" id="authCodeDetailCard"></div>
+        <div class="action-buttons">
+          <button id="updateAuthCodeBtn" class="btn btn-warning">修改</button>
+          <button id="deleteAuthCodeBtn" class="btn btn-danger">删除</button>
+          <button id="copyAuthCodeBtn" class="btn btn-secondary">复制激活码</button>
+        </div>
+      </div>
+
+      <!-- 激活码列表 -->
+      <div id="authCodeList" class="list-section" style="display:none;">
+        <h3>📋 激活码列表</h3>
+        <div id="authCodeListContainer"></div>
+        <div class="pagination" id="authCodePagination"></div>
+      </div>
+
+      <!-- 生成的激活码 -->
+      <div id="generatedCodes" class="result-section" style="display:none;">
+        <h3>✅ 生成成功</h3>
+        <textarea id="generatedCodesText" readonly></textarea>
+        <button id="copyGeneratedBtn" class="btn btn-secondary">复制全部</button>
+      </div>
+    </div>
+
+    <!-- 设备管理 -->
+    <div id="devices" class="tab-content">
+      <div class="filter-section">
+        <h3>🔍 查询设备</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="machineCodeInput">机器码</label>
+            <input type="text" id="machineCodeInput" placeholder="输入机器码查询">
+          </div>
+          <button id="queryDeviceBtn" class="btn btn-primary">查询</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="filterClientType">客户端类型</label>
+            <select id="filterClientType">
+              <option value="">全部</option>
+              <option value="browser-extension">浏览器插件</option>
+              <option value="pc-client">PC客户端</option>
+            </select>
+          </div>
+          <button id="listDevicesBtn" class="btn btn-secondary">列出全部</button>
+        </div>
+      </div>
+
+      <!-- 设备详情 -->
+      <div id="deviceDetail" class="detail-section" style="display:none;">
+        <h3>📱 设备详情</h3>
+        <div class="detail-card" id="deviceDetailCard"></div>
+        <div class="action-buttons">
+          <button id="unbindDeviceBtn" class="btn btn-warning">解除绑定</button>
+          <button id="deleteDeviceBtn" class="btn btn-danger">删除设备</button>
+        </div>
+      </div>
+
+      <!-- 设备列表 -->
+      <div id="deviceList" class="list-section" style="display:none;">
+        <h3>📱 设备列表</h3>
+        <div id="deviceListContainer"></div>
+        <div class="pagination" id="devicePagination"></div>
+      </div>
+    </div>
+
+    <!-- 修改弹窗 -->
+    <div id="updateModal" class="modal">
+      <div class="modal-content">
+        <h3>修改激活码</h3>
+        <div class="form-group">
+          <label for="updateDuration">新有效期（天）</label>
+          <select id="updateDuration">
+            <option value="">不修改</option>
+            <option value="1">1天</option>
+            <option value="7">7天</option>
+            <option value="30">30天</option>
+            <option value="365">365天</option>
+            <option value="-1">永久</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="updatePackageType">新套餐类型</label>
+          <select id="updatePackageType">
+            <option value="">不修改</option>
+            <option value="basic">基础版</option>
+            <option value="premium">高级版</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="updateStatus">新状态</label>
+          <select id="updateStatus">
+            <option value="">不修改</option>
+            <option value="unused">未使用</option>
+            <option value="used">已使用</option>
+            <option value="expired">已过期</option>
+            <option value="revoked">已吊销</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="unbindMachine">
+            解除设备绑定
+          </label>
+        </div>
+        <div class="modal-buttons">
+          <button id="confirmUpdateBtn" class="btn btn-success">确认</button>
+          <button id="cancelUpdateBtn" class="btn btn-secondary">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
