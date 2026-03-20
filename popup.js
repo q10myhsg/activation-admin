@@ -7,7 +7,6 @@ let config = {
 };
 let currentAuthCode = null;
 let currentDevice = null;
-let devicePage = 1;
 
 // DOM 元素
 const elements = {
@@ -34,13 +33,27 @@ const elements = {
   machineCodeInput: document.getElementById('machineCodeInput'),
   queryDeviceBtn: document.getElementById('queryDeviceBtn'),
   filterClientType: document.getElementById('filterClientType'),
-  listDevicesBtn: document.getElementById('listDevicesBtn'),
   deviceDetail: document.getElementById('deviceDetail'),
   deviceDetailCard: document.getElementById('deviceDetailCard'),
   deviceList: document.getElementById('deviceList'),
   deviceListContainer: document.getElementById('deviceListContainer'),
   unbindDeviceBtn: document.getElementById('unbindDeviceBtn'),
   deleteDeviceBtn: document.getElementById('deleteDeviceBtn'),
+  // 权限管理相关
+  permissionClientType: document.getElementById('permissionClientType'),
+  permissionPackageType: document.getElementById('permissionPackageType'),
+  promptWordDailyLimit: document.getElementById('promptWordDailyLimit'),
+  promptWordUnlimited: document.getElementById('promptWordUnlimited'),
+  downloadDailyLimit: document.getElementById('downloadDailyLimit'),
+  downloadUnlimited: document.getElementById('downloadUnlimited'),
+  highValueNotesDailyLimit: document.getElementById('highValueNotesDailyLimit'),
+  highValueNotesUnlimited: document.getElementById('highValueNotesUnlimited'),
+  keywordExpansionDailyLimit: document.getElementById('keywordExpansionDailyLimit'),
+  keywordExpansionUnlimited: document.getElementById('keywordExpansionUnlimited'),
+  savePermissionsBtn: document.getElementById('savePermissionsBtn'),
+  loadAllPermissionsBtn: document.getElementById('loadAllPermissionsBtn'),
+  permissionsList: document.getElementById('permissionsList'),
+  permissionsListContainer: document.getElementById('permissionsListContainer'),
   // 修改弹窗
   updateModal: document.getElementById('updateModal'),
   updateDuration: document.getElementById('updateDuration'),
@@ -97,9 +110,6 @@ function initEventListeners() {
     if (e.key === 'Enter') queryDevice();
   });
   
-  // 列出设备
-  elements.listDevicesBtn.addEventListener('click', () => listDevices(1));
-  
   // 设备操作
   elements.unbindDeviceBtn.addEventListener('click', unbindDevice);
   elements.deleteDeviceBtn.addEventListener('click', deleteDevice);
@@ -107,7 +117,27 @@ function initEventListeners() {
   // 修改弹窗
   elements.confirmUpdateBtn.addEventListener('click', confirmUpdate);
   elements.cancelUpdateBtn.addEventListener('click', hideUpdateModal);
-}
+  
+  // 权限管理
+  elements.savePermissionsBtn.addEventListener('click', savePermissions);
+  elements.loadAllPermissionsBtn.addEventListener('click', loadAllPermissions);
+  // 客户端类型和套餐类型变更事件
+  elements.permissionClientType.addEventListener('change', () => {
+    const clientType = elements.permissionClientType.value;
+    const packageType = elements.permissionPackageType.value;
+    loadPermissions(clientType, packageType);
+  });
+  elements.permissionPackageType.addEventListener('change', () => {
+    const clientType = elements.permissionClientType.value;
+    const packageType = elements.permissionPackageType.value;
+    loadPermissions(clientType, packageType);
+  });
+  // 无限制复选框事件
+  elements.promptWordUnlimited.addEventListener('change', () => toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit));
+  elements.downloadUnlimited.addEventListener('change', () => toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit));
+  elements.highValueNotesUnlimited.addEventListener('change', () => toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit));
+  elements.keywordExpansionUnlimited.addEventListener('change', () => toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit));
+} 
 
 // 切换标签页
 function switchTab(tabId) {
@@ -117,6 +147,12 @@ function switchTab(tabId) {
   elements.tabContents.forEach(content => {
     content.classList.toggle('active', content.id === tabId);
   });
+  
+  // 加载权限设置
+  if (tabId === 'permissions') {
+    const packageType = elements.permissionPackageType.value;
+    loadPermissions(packageType);
+  }
 }
 
 // API 请求
@@ -396,32 +432,6 @@ function renderDeviceDetail(data) {
   elements.deviceDetailCard.innerHTML = html;
 }
 
-// 列出设备
-async function listDevices(page = 1) {
-  devicePage = page;
-  
-  const data = {
-    page: page,
-    page_size: 20
-  };
-  
-  if (elements.filterClientType.value) {
-    data.client_type = elements.filterClientType.value;
-  }
-  
-  try {
-    const result = await apiRequest('/device/list', data);
-    
-    if (result.status === 'success') {
-      renderDeviceList(result.data);
-    } else {
-      showToast(result.message || '获取列表失败');
-    }
-  } catch (error) {
-    console.error(error);
-  }
-}
-
 // 渲染设备列表
 function renderDeviceList(data) {
   if (!data.items || data.items.length === 0) {
@@ -510,14 +520,170 @@ async function deleteDevice() {
       showToast('删除成功');
       elements.deviceDetail.style.display = 'none';
       currentDevice = null;
-      // 刷新列表
-      await listDevices(devicePage);
     } else {
       showToast(result.message || '删除失败');
     }
   } catch (error) {
     console.error(error);
   }
+}
+
+// ==================== 权限管理 ====================
+
+// 切换限制输入框状态
+function toggleLimitInput(checkbox, input) {
+  if (checkbox.checked) {
+    input.disabled = true;
+    input.style.opacity = '0.5';
+  } else {
+    input.disabled = false;
+    input.style.opacity = '1';
+  }
+}
+
+// 保存权限设置
+async function savePermissions() {
+  const clientType = elements.permissionClientType.value;
+  const packageType = elements.permissionPackageType.value;
+  
+  const permissions = {
+    prompt_word: {
+      daily_limit: elements.promptWordUnlimited.checked ? -1 : parseInt(elements.promptWordDailyLimit.value),
+      enable_like_filter: false
+    },
+    download: {
+      daily_limit: elements.downloadUnlimited.checked ? -1 : parseInt(elements.downloadDailyLimit.value)
+    },
+    search: {
+      high_value_notes: {
+        daily_limit: elements.highValueNotesUnlimited.checked ? -1 : parseInt(elements.highValueNotesDailyLimit.value)
+      },
+      keyword_expansion: {
+        daily_limit: elements.keywordExpansionUnlimited.checked ? -1 : parseInt(elements.keywordExpansionDailyLimit.value)
+      }
+    }
+  };
+  
+  try {
+    const result = await apiRequest('/permissions/set', {
+      client_type: clientType,
+      package_type: packageType,
+      permissions: permissions
+    });
+    
+    if (result.status === 'success') {
+      showToast('权限设置保存成功');
+      await loadPermissions(clientType, packageType);
+    } else {
+      showToast(result.message || '保存失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 加载权限设置
+async function loadPermissions(clientType, packageType) {
+  try {
+    // 先获取所有权限配置
+    const result = await apiRequest('/permissions/list', {});
+    
+    if (result.status === 'success') {
+      const allPermissions = result.data.items;
+      // 找到对应客户端和套餐的权限配置
+      const permissionsConfig = allPermissions.find(item => 
+        item.client_type === clientType && item.package_type === packageType
+      );
+      
+      if (permissionsConfig) {
+        const permissions = permissionsConfig.permissions;
+        
+        // 填充表单
+        if (permissions.prompt_word) {
+          elements.promptWordDailyLimit.value = permissions.prompt_word.daily_limit === -1 ? 10 : permissions.prompt_word.daily_limit;
+          elements.promptWordUnlimited.checked = permissions.prompt_word.daily_limit === -1;
+          toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
+        }
+        
+        if (permissions.download) {
+          elements.downloadDailyLimit.value = permissions.download.daily_limit === -1 ? 5 : permissions.download.daily_limit;
+          elements.downloadUnlimited.checked = permissions.download.daily_limit === -1;
+          toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
+        }
+        
+        if (permissions.search) {
+          if (permissions.search.high_value_notes) {
+            elements.highValueNotesDailyLimit.value = permissions.search.high_value_notes.daily_limit === -1 ? 3 : permissions.search.high_value_notes.daily_limit;
+            elements.highValueNotesUnlimited.checked = permissions.search.high_value_notes.daily_limit === -1;
+            toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
+          }
+          
+          if (permissions.search.keyword_expansion) {
+            elements.keywordExpansionDailyLimit.value = permissions.search.keyword_expansion.daily_limit === -1 ? 10 : permissions.search.keyword_expansion.daily_limit;
+            elements.keywordExpansionUnlimited.checked = permissions.search.keyword_expansion.daily_limit === -1;
+            toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+          }
+        }
+      } else {
+        // 如果没有找到配置，使用默认值
+        elements.promptWordDailyLimit.value = 10;
+        elements.promptWordUnlimited.checked = false;
+        elements.downloadDailyLimit.value = 5;
+        elements.downloadUnlimited.checked = false;
+        elements.highValueNotesDailyLimit.value = 3;
+        elements.highValueNotesUnlimited.checked = false;
+        elements.keywordExpansionDailyLimit.value = 10;
+        elements.keywordExpansionUnlimited.checked = false;
+        
+        // 启用所有输入框
+        toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
+        toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
+        toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
+        toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+      }
+    } else {
+      showToast(result.message || '加载失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 加载所有权限配置并显示列表
+async function loadAllPermissions() {
+  try {
+    const result = await apiRequest('/permissions/list', {});
+    
+    if (result.status === 'success') {
+      renderPermissionsList(result.data.items);
+    } else {
+      showToast(result.message || '加载权限列表失败');
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 渲染权限列表
+function renderPermissionsList(permissions) {
+  let html = '';
+  
+  permissions.forEach(item => {
+    html += `
+      <div class="list-item">
+        <div class="title">${getClientTypeText(item.client_type)} - ${getPackageText(item.package_type)}</div>
+        <div class="meta">
+          <span>提示词: ${item.permissions.prompt_word.daily_limit === -1 ? '无限制' : item.permissions.prompt_word.daily_limit + '次/天'}</span>
+          <span>下载: ${item.permissions.download.daily_limit === -1 ? '无限制' : item.permissions.download.daily_limit + '次/天'}</span>
+          <span>高价值笔记: ${item.permissions.search.high_value_notes.daily_limit === -1 ? '无限制' : item.permissions.search.high_value_notes.daily_limit + '次/天'}</span>
+          <span>关键词拓展: ${item.permissions.search.keyword_expansion.daily_limit === -1 ? '无限制' : item.permissions.search.keyword_expansion.daily_limit + '次/天'}</span>
+        </div>
+      </div>
+    `;
+  });
+  
+  elements.permissionsListContainer.innerHTML = html;
+  elements.permissionsList.style.display = 'block';
 }
 
 // ==================== 辅助函数 ====================

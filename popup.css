@@ -36,10 +36,12 @@ body {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .tab-btn {
   flex: 1;
+  min-width: 100px;
   padding: 10px;
   border: none;
   background: #fff;
