@@ -192,6 +192,14 @@ async function apiRequest(endpoint, data) {
     throw new Error('未配置');
   }
   
+  // 添加必要的参数
+  const requestData = {
+    ...data,
+    // 添加默认的客户端类型和插件版本
+    client_type: data.client_type || 'browser-extension',
+    plugin_version: '1.0.0'
+  };
+  
   const url = `${config.apiBaseUrl}${endpoint}`;
   
   try {
@@ -201,7 +209,7 @@ async function apiRequest(endpoint, data) {
         'Content-Type': 'application/json',
         'X-API-Key': config.apiKey
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify(requestData)
     });
     
     const result = await response.json();
