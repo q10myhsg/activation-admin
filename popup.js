@@ -150,8 +150,9 @@ function switchTab(tabId) {
   
   // 加载权限设置
   if (tabId === 'permissions') {
+    const clientType = elements.permissionClientType.value;
     const packageType = elements.permissionPackageType.value;
-    loadPermissions(packageType);
+    loadPermissions(clientType, packageType);
   }
 }
 
@@ -734,6 +735,7 @@ function getStatusText(status) {
 // 套餐文本
 function getPackageText(type) {
   const map = {
+    'free': '免费版',
     'basic': '基础版',
     'premium': '高级版',
     'lifetime': '永久版'
