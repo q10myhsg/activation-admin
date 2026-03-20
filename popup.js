@@ -13,6 +13,8 @@ const elements = {
   // 标签页
   tabBtns: document.querySelectorAll('.tab-btn'),
   tabContents: document.querySelectorAll('.tab-content'),
+  // 配置相关
+  openOptionsBtn: document.getElementById('openOptionsBtn'),
   // 激活码相关
   durationSelect: document.getElementById('durationSelect'),
   durationCustom: document.getElementById('durationCustom'),
@@ -108,6 +110,10 @@ function initEventListeners() {
     } else {
       elements.updateDurationCustom.style.display = 'none';
     }
+  });
+  // 打开配置页面
+  elements.openOptionsBtn.addEventListener('click', function() {
+    chrome.runtime.openOptionsPage();
   });
   
   // 查询激活码
