@@ -71,15 +71,18 @@ const elements = {
 };
 
 // 初始化
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadConfig();
   initEventListeners();
 });
 
 // 加载配置
 async function loadConfig() {
   const result = await chrome.storage.local.get(['apiBaseUrl', 'apiKey']);
+  console.log('加载配置结果:', result);
   config.apiBaseUrl = result.apiBaseUrl || '';
   config.apiKey = result.apiKey || '';
+  console.log('加载后的配置:', config);
 }
 
 // 初始化事件监听
@@ -183,6 +186,7 @@ function switchTab(tabId) {
 
 // API 请求
 async function apiRequest(endpoint, data) {
+  console.log('apiRequest被调用，当前配置:', config);
   if (!config.apiBaseUrl || !config.apiKey) {
     showToast('请先配置 API 地址和管理端 Key');
     throw new Error('未配置');
