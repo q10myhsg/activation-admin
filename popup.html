@@ -67,6 +67,13 @@
         <button id="generateBtn" class="btn btn-success">生成激活码</button>
       </div>
 
+      <!-- 生成的激活码 -->
+      <div id="generatedCodes" class="result-section" style="display:none;">
+        <h3>✅ 生成成功</h3>
+        <textarea id="generatedCodesText" readonly></textarea>
+        <button id="copyGeneratedBtn" class="btn btn-secondary">复制全部</button>
+      </div>
+
       <div class="filter-section">
         <h3>🔍 查询激活码</h3>
         <div class="form-row">
@@ -107,13 +114,6 @@
         <h3>📋 激活码列表</h3>
         <div id="authCodeListContainer"></div>
         <div class="pagination" id="authCodePagination"></div>
-      </div>
-
-      <!-- 生成的激活码 -->
-      <div id="generatedCodes" class="result-section" style="display:none;">
-        <h3>✅ 生成成功</h3>
-        <textarea id="generatedCodesText" readonly></textarea>
-        <button id="copyGeneratedBtn" class="btn btn-secondary">复制全部</button>
       </div>
     </div>
 
