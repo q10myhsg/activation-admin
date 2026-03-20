@@ -13,6 +13,8 @@ const elements = {
   // 标签页
   tabBtns: document.querySelectorAll('.tab-btn'),
   tabContents: document.querySelectorAll('.tab-content'),
+  // 配置相关
+  openOptionsBtn: document.getElementById('openOptionsBtn'),
   // 激活码相关
   durationSelect: document.getElementById('durationSelect'),
   durationCustom: document.getElementById('durationCustom'),
@@ -143,10 +145,7 @@ function initEventListeners() {
   // 权限管理
   elements.savePermissionsBtn.addEventListener('click', savePermissions);
   elements.loadAllPermissionsBtn.addEventListener('click', loadAllPermissions);
-  // 从权限页面打开配置
-  elements.openOptionsFromPermissionsBtn.addEventListener('click', function() {
-    chrome.runtime.openOptionsPage();
-  });
+
   // 客户端类型和套餐类型变更事件
   elements.permissionClientType.addEventListener('change', () => {
     const clientType = elements.permissionClientType.value;
