@@ -21,14 +21,18 @@
         <h3>📝 生成激活码</h3>
         <div class="form-row">
           <div class="form-group">
-            <label for="duration">有效期（天）</label>
-            <select id="duration">
-              <option value="1">1天</option>
-              <option value="7">7天</option>
-              <option value="30" selected>30天</option>
-              <option value="365">365天</option>
-              <option value="-1">永久</option>
-            </select>
+            <label for="duration">有效期</label>
+            <div class="duration-inputs">
+              <select id="durationSelect">
+                <option value="1">1天</option>
+                <option value="7">7天</option>
+                <option value="30" selected>30天</option>
+                <option value="365">365天</option>
+                <option value="-1">永久</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input type="number" id="durationCustom" placeholder="输入天数" min="1" max="9999" style="display:none;">
+            </div>
           </div>
           <div class="form-group">
             <label for="count">数量</label>
@@ -226,15 +230,19 @@
       <div class="modal-content">
         <h3>修改激活码</h3>
         <div class="form-group">
-          <label for="updateDuration">新有效期（天）</label>
-          <select id="updateDuration">
-            <option value="">不修改</option>
-            <option value="1">1天</option>
-            <option value="7">7天</option>
-            <option value="30">30天</option>
-            <option value="365">365天</option>
-            <option value="-1">永久</option>
-          </select>
+          <label for="updateDuration">新有效期</label>
+          <div class="duration-inputs">
+            <select id="updateDurationSelect">
+              <option value="">不修改</option>
+              <option value="1">1天</option>
+              <option value="7">7天</option>
+              <option value="30">30天</option>
+              <option value="365">365天</option>
+              <option value="-1">永久</option>
+              <option value="custom">自定义</option>
+            </select>
+            <input type="number" id="updateDurationCustom" placeholder="输入天数" min="1" max="9999" style="display:none;">
+          </div>
         </div>
         <div class="form-group">
           <label for="updatePackageType">新套餐类型</label>

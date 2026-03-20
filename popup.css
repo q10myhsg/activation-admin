@@ -115,6 +115,16 @@ body {
   flex: 1;
 }
 
+.duration-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.duration-inputs select,
+.duration-inputs input {
+  flex: 1;
+}
+
 input[type="text"],
 input[type="password"],
 input[type="number"],

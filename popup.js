@@ -14,7 +14,8 @@ const elements = {
   tabBtns: document.querySelectorAll('.tab-btn'),
   tabContents: document.querySelectorAll('.tab-content'),
   // 激活码相关
-  duration: document.getElementById('duration'),
+  durationSelect: document.getElementById('durationSelect'),
+  durationCustom: document.getElementById('durationCustom'),
   count: document.getElementById('count'),
   packageType: document.getElementById('packageType'),
   clientType: document.getElementById('clientType'),
@@ -56,7 +57,8 @@ const elements = {
   permissionsListContainer: document.getElementById('permissionsListContainer'),
   // 修改弹窗
   updateModal: document.getElementById('updateModal'),
-  updateDuration: document.getElementById('updateDuration'),
+  updateDurationSelect: document.getElementById('updateDurationSelect'),
+  updateDurationCustom: document.getElementById('updateDurationCustom'),
   updatePackageType: document.getElementById('updatePackageType'),
   updateStatus: document.getElementById('updateStatus'),
   unbindMachine: document.getElementById('unbindMachine'),
@@ -91,6 +93,22 @@ function initEventListeners() {
   
   // 生成激活码
   elements.generateBtn.addEventListener('click', generateAuthCodes);
+  // 有效期选择变化
+  elements.durationSelect.addEventListener('change', function() {
+    if (this.value === 'custom') {
+      elements.durationCustom.style.display = 'block';
+    } else {
+      elements.durationCustom.style.display = 'none';
+    }
+  });
+  // 修改弹窗有效期选择变化
+  elements.updateDurationSelect.addEventListener('change', function() {
+    if (this.value === 'custom') {
+      elements.updateDurationCustom.style.display = 'block';
+    } else {
+      elements.updateDurationCustom.style.display = 'none';
+    }
+  });
   
   // 查询激活码
   elements.queryAuthCodeBtn.addEventListener('click', queryAuthCode);
@@ -201,8 +219,21 @@ function showToast(message) {
 
 // 生成激活码
 async function generateAuthCodes() {
+  let duration;
+  
+  if (elements.durationSelect.value === 'custom') {
+    const customDuration = parseInt(elements.durationCustom.value);
+    if (isNaN(customDuration) || customDuration > 9999) {
+      showToast('请输入有效的自定义天数（1-9999）');
+      return;
+    }
+    duration = customDuration < 0 ? -1 : customDuration;
+  } else {
+    duration = parseInt(elements.durationSelect.value);
+  }
+  
   const data = {
-    duration: parseInt(elements.duration.value),
+    duration: duration,
     count: parseInt(elements.count.value),
     package_type: elements.packageType.value,
     client_type: elements.clientType.value
@@ -298,8 +329,17 @@ function hideUpdateModal() {
 async function confirmUpdate() {
   const updateData = {};
   
-  if (elements.updateDuration.value) {
-    updateData.duration = parseInt(elements.updateDuration.value);
+  if (elements.updateDurationSelect.value) {
+    if (elements.updateDurationSelect.value === 'custom') {
+      const customDuration = parseInt(elements.updateDurationCustom.value);
+      if (isNaN(customDuration) || customDuration > 9999) {
+        showToast('请输入有效的自定义天数（1-9999）');
+        return;
+      }
+      updateData.duration = customDuration < 0 ? -1 : customDuration;
+    } else {
+      updateData.duration = parseInt(elements.updateDurationSelect.value);
+    }
   }
   if (elements.updatePackageType.value) {
     updateData.package_type = elements.updatePackageType.value;
