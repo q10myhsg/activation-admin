@@ -7,14 +7,10 @@ let config = {
 };
 let currentAuthCode = null;
 let currentDevice = null;
-let authCodePage = 1;
 let devicePage = 1;
 
 // DOM 元素
 const elements = {
-  apiBaseUrl: document.getElementById('apiBaseUrl'),
-  apiKey: document.getElementById('apiKey'),
-  saveConfig: document.getElementById('saveConfig'),
   // 标签页
   tabBtns: document.querySelectorAll('.tab-btn'),
   tabContents: document.querySelectorAll('.tab-content'),
@@ -26,12 +22,8 @@ const elements = {
   generateBtn: document.getElementById('generateBtn'),
   authCodeInput: document.getElementById('authCodeInput'),
   queryAuthCodeBtn: document.getElementById('queryAuthCodeBtn'),
-  filterStatus: document.getElementById('filterStatus'),
-  listAuthCodesBtn: document.getElementById('listAuthCodesBtn'),
   authCodeDetail: document.getElementById('authCodeDetail'),
   authCodeDetailCard: document.getElementById('authCodeDetailCard'),
-  authCodeList: document.getElementById('authCodeList'),
-  authCodeListContainer: document.getElementById('authCodeListContainer'),
   generatedCodes: document.getElementById('generatedCodes'),
   generatedCodesText: document.getElementById('generatedCodesText'),
   copyGeneratedBtn: document.getElementById('copyGeneratedBtn'),
@@ -72,28 +64,7 @@ async function loadConfig() {
   const result = await chrome.storage.local.get(['apiBaseUrl', 'apiKey']);
   config.apiBaseUrl = result.apiBaseUrl || '';
   config.apiKey = result.apiKey || '';
-  
-  elements.apiBaseUrl.value = config.apiBaseUrl;
-  elements.apiKey.value = config.apiKey;
 }
-
-// 保存配置
-elements.saveConfig.addEventListener('click', async () => {
-  config.apiBaseUrl = elements.apiBaseUrl.value.trim();
-  config.apiKey = elements.apiKey.value.trim();
-  
-  if (!config.apiBaseUrl || !config.apiKey) {
-    showToast('请填写完整的配置信息');
-    return;
-  }
-  
-  await chrome.storage.local.set({
-    apiBaseUrl: config.apiBaseUrl,
-    apiKey: config.apiKey
-  });
-  
-  showToast('配置已保存');
-});
 
 // 初始化事件监听
 function initEventListeners() {
@@ -113,9 +84,6 @@ function initEventListeners() {
   elements.authCodeInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') queryAuthCode();
   });
-  
-  // 列出激活码
-  elements.listAuthCodesBtn.addEventListener('click', () => listAuthCodes(1));
   
   // 激活码操作
   elements.copyAuthCodeBtn.addEventListener('click', copyAuthCode);
@@ -210,7 +178,6 @@ async function generateAuthCodes() {
       elements.generatedCodesText.value = result.data.auth_codes.join('\n');
       elements.generatedCodes.style.display = 'block';
       elements.authCodeDetail.style.display = 'none';
-      elements.authCodeList.style.display = 'none';
       showToast('激活码生成成功');
     } else {
       showToast(result.message || '生成失败');
@@ -235,7 +202,6 @@ async function queryAuthCode() {
       currentAuthCode = result.data;
       renderAuthCodeDetail(result.data);
       elements.authCodeDetail.style.display = 'block';
-      elements.authCodeList.style.display = 'none';
       elements.generatedCodes.style.display = 'none';
     } else {
       showToast(result.message || '查询失败');
@@ -260,71 +226,6 @@ function renderAuthCodeDetail(data) {
   `;
   
   elements.authCodeDetailCard.innerHTML = html;
-}
-
-// 列出激活码
-async function listAuthCodes(page = 1) {
-  authCodePage = page;
-  
-  const data = {
-    page: page,
-    page_size: 20
-  };
-  
-  if (elements.filterStatus.value) {
-    data.status = elements.filterStatus.value;
-  }
-  
-  try {
-    const result = await apiRequest('/auth/list', data);
-    
-    if (result.status === 'success') {
-      renderAuthCodeList(result.data);
-    } else {
-      showToast(result.message || '获取列表失败');
-    }
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// 渲染激活码列表
-function renderAuthCodeList(data) {
-  if (!data.items || data.items.length === 0) {
-    elements.authCodeListContainer.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无数据</p>';
-    elements.authCodeList.style.display = 'block';
-    elements.authCodeDetail.style.display = 'none';
-    elements.generatedCodes.style.display = 'none';
-    return;
-  }
-  
-  let html = data.items.map(item => `
-    <div class="list-item" data-auth-code="${item.auth_code}">
-      <div class="title">${item.auth_code}</div>
-      <div class="meta">
-        <span>${getStatusText(item.status)}</span>
-        <span>${item.duration}天</span>
-        <span>${getPackageText(item.package_type)}</span>
-        <span>${item.machine_code ? '已绑定' : '未绑定'}</span>
-      </div>
-    </div>
-  `).join('');
-  
-  elements.authCodeListContainer.innerHTML = html;
-  elements.authCodeList.style.display = 'block';
-  elements.authCodeDetail.style.display = 'none';
-  elements.generatedCodes.style.display = 'none';
-  
-  // 添加点击事件
-  document.querySelectorAll('.list-item[data-auth-code]').forEach(item => {
-    item.addEventListener('click', async () => {
-      elements.authCodeInput.value = item.dataset.authCode;
-      await queryAuthCode();
-    });
-  });
-  
-  // 分页
-  renderPagination('authCode', data.total, data.page, data.page_size);
 }
 
 // 复制激活码
@@ -417,8 +318,6 @@ async function deleteAuthCode() {
       showToast('删除成功');
       elements.authCodeDetail.style.display = 'none';
       currentAuthCode = null;
-      // 刷新列表
-      await listAuthCodes(authCodePage);
     } else {
       showToast(result.message || '删除失败');
     }

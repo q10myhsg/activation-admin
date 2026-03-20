@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>激活码管理 - 配置</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      width: 500px;
+      min-height: 300px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>⚙️ 激活码管理配置</h2>
+    
+    <div class="config-section">
+      <h3>API 配置</h3>
+      <div class="form-group">
+        <label for="apiBaseUrl">API 地址</label>
+        <input type="text" id="apiBaseUrl" placeholder="https://api.example.com/v1">
+      </div>
+      <div class="form-group">
+        <label for="apiKey">管理端 API Key</label>
+        <input type="password" id="apiKey" placeholder="输入管理员 API Key">
+      </div>
+      <button id="saveConfig" class="btn btn-primary">保存配置</button>
+    </div>
+    
+    <div class="info-section">
+      <h3>ℹ️ 说明</h3>
+      <p>此页面用于配置激活码管理扩展的 API 连接信息。</p>
+      <p>配置完成后，可通过浏览器扩展图标打开激活码管理界面。</p>
+    </div>
+  </div>
+  
+  <script src="options.js"></script>
+</body>
+</html>
