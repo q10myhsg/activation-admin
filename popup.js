@@ -15,6 +15,7 @@ const elements = {
   tabContents: document.querySelectorAll('.tab-content'),
   // 配置相关
   openOptionsBtn: document.getElementById('openOptionsBtn'),
+  openOptionsFromPermissionsBtn: document.getElementById('openOptionsFromPermissionsBtn'),
   // 激活码相关
   durationSelect: document.getElementById('durationSelect'),
   durationCustom: document.getElementById('durationCustom'),
@@ -73,6 +74,12 @@ const elements = {
 // 初始化
 document.addEventListener('DOMContentLoaded', async () => {
   await loadConfig();
+  // 检查API配置是否完整
+  if (!config.apiBaseUrl || !config.apiKey) {
+    // 如果未配置，打开options页面
+    chrome.runtime.openOptionsPage();
+    showToast('请先配置API地址和管理端Key');
+  }
   initEventListeners();
 });
 
@@ -111,6 +118,7 @@ function initEventListeners() {
       elements.updateDurationCustom.style.display = 'none';
     }
   });
+  
   // 打开配置页面
   elements.openOptionsBtn.addEventListener('click', function() {
     chrome.runtime.openOptionsPage();
@@ -145,6 +153,10 @@ function initEventListeners() {
   // 权限管理
   elements.savePermissionsBtn.addEventListener('click', savePermissions);
   elements.loadAllPermissionsBtn.addEventListener('click', loadAllPermissions);
+  // 从权限页面打开配置
+  elements.openOptionsFromPermissionsBtn.addEventListener('click', function() {
+    chrome.runtime.openOptionsPage();
+  });
   // 客户端类型和套餐类型变更事件
   elements.permissionClientType.addEventListener('change', () => {
     const clientType = elements.permissionClientType.value;
