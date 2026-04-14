@@ -312,6 +312,36 @@ function renderAuthCodeDetail(data) {
     <div class="item"><span class="label">机器码:</span><span class="value">${data.machine_code || '-'}</span></div>
   `;
   
+  // 套餐配额信息（新协议）
+  if (data.max_devices !== undefined || data.max_daily_yanghao !== undefined) {
+    html += `<div class="permissions-card"><h4>套餐配额</h4>`;
+    if (data.max_devices !== undefined) {
+      html += `<div class="perm-item"><span>最大设备数:</span><span>${data.max_devices === -1 ? '无限制' : data.max_devices + '台'}</span></div>`;
+    }
+    if (data.max_daily_yanghao !== undefined) {
+      html += `<div class="perm-item"><span>每日养号次数:</span><span>${data.max_daily_yanghao === -1 ? '无限制' : data.max_daily_yanghao + '次'}</span></div>`;
+    }
+    if (data.max_daily_create !== undefined) {
+      html += `<div class="perm-item"><span>每日创作次数:</span><span>${data.max_daily_create === -1 ? '无限制' : data.max_daily_create + '次'}</span></div>`;
+    }
+    if (data.max_daily_export !== undefined) {
+      html += `<div class="perm-item"><span>每日导出次数:</span><span>${data.max_daily_export === -1 ? '无限制' : data.max_daily_export + '次'}</span></div>`;
+    }
+    if (data.max_daily_main_image !== undefined) {
+      html += `<div class="perm-item"><span>每日主图生成:</span><span>${data.max_daily_main_image === -1 ? '无限制' : data.max_daily_main_image + '次'}</span></div>`;
+    }
+    if (data.max_daily_cover_image !== undefined) {
+      html += `<div class="perm-item"><span>每日封面生成:</span><span>${data.max_daily_cover_image === -1 ? '无限制' : data.max_daily_cover_image + '次'}</span></div>`;
+    }
+    if (data.max_single_yanghao_minutes !== undefined) {
+      html += `<div class="perm-item"><span>单次养号时长:</span><span>${data.max_single_yanghao_minutes === -1 ? '无限制' : data.max_single_yanghao_minutes + '分钟'}</span></div>`;
+    }
+    if (data.daily_yanghao_device_limit !== undefined) {
+      html += `<div class="perm-item"><span>设备限制:</span><span>${data.daily_yanghao_device_limit ? '每天仅1个设备养号' : '无限制'}</span></div>`;
+    }
+    html += `</div>`;
+  }
+  
   elements.authCodeDetailCard.innerHTML = html;
 }
 
@@ -467,7 +497,21 @@ function renderDeviceDetail(data) {
     <div class="item"><span class="label">首次激活:</span><span class="value">${data.first_activation ? '是' : '否'}</span></div>
   `;
   
-  // 权限信息
+  // 套餐配额信息（新协议）
+  html += `<div class="permissions-card"><h4>套餐配额</h4>`;
+  html += `<div class="perm-item"><span>最大设备数:</span><span>${data.max_devices === -1 ? '无限制' : data.max_devices + '台'}</span></div>`;
+  html += `<div class="perm-item"><span>每日养号次数:</span><span>${data.max_daily_yanghao === -1 ? '无限制' : data.max_daily_yanghao + '次'}</span></div>`;
+  html += `<div class="perm-item"><span>每日创作次数:</span><span>${data.max_daily_create === -1 ? '无限制' : data.max_daily_create + '次'}</span></div>`;
+  html += `<div class="perm-item"><span>每日导出次数:</span><span>${data.max_daily_export === -1 ? '无限制' : data.max_daily_export + '次'}</span></div>`;
+  html += `<div class="perm-item"><span>每日主图生成:</span><span>${data.max_daily_main_image === -1 ? '无限制' : data.max_daily_main_image + '次'}</span></div>`;
+  html += `<div class="perm-item"><span>每日封面生成:</span><span>${data.max_daily_cover_image === -1 ? '无限制' : data.max_daily_cover_image + '次'}</span></div>`;
+  html += `<div class="perm-item"><span>单次养号时长:</span><span>${data.max_single_yanghao_minutes === -1 ? '无限制' : data.max_single_yanghao_minutes + '分钟'}</span></div>`;
+  if (data.daily_yanghao_device_limit !== undefined) {
+    html += `<div class="perm-item"><span>设备限制:</span><span>${data.daily_yanghao_device_limit ? '每天仅1个设备养号' : '无限制'}</span></div>`;
+  }
+  html += `</div>`;
+  
+  // 权限信息（兼容旧协议）
   if (data.permissions) {
     html += `<div class="permissions-card"><h4>功能权限</h4>`;
     
@@ -796,6 +840,7 @@ function getPackageText(type) {
   const map = {
     'free': '免费版',
     'basic': '基础版',
+    'advanced': '高级版',
     'premium': '高级版',
     'lifetime': '永久版'
   };
