@@ -153,6 +153,7 @@ function initEventListeners() {
   elements.permissionClientType.addEventListener('change', () => {
     const clientType = elements.permissionClientType.value;
     const packageType = elements.permissionPackageType.value;
+    togglePermissionDisplay(clientType);
     loadPermissions(clientType, packageType);
   });
   elements.permissionPackageType.addEventListener('change', () => {
@@ -165,6 +166,12 @@ function initEventListeners() {
   elements.downloadUnlimited.addEventListener('change', () => toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit));
   elements.highValueNotesUnlimited.addEventListener('change', () => toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit));
   elements.keywordExpansionUnlimited.addEventListener('change', () => toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit));
+  // PC客户端无限制复选框事件
+  elements.autoUseDeviceCountUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount));
+  elements.autoUseDeviceTimeUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime));
+  elements.pdfUnlimited.addEventListener('change', () => toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit));
+  elements.coverUnlimited.addEventListener('change', () => toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit));
+  elements.transferUnlimited.addEventListener('change', () => toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit));
 } 
 
 // 切换标签页
@@ -180,7 +187,21 @@ function switchTab(tabId) {
   if (tabId === 'permissions') {
     const clientType = elements.permissionClientType.value;
     const packageType = elements.permissionPackageType.value;
+    togglePermissionDisplay(clientType);
     loadPermissions(clientType, packageType);
+  }
+}
+
+// 切换权限设置区域显示
+function togglePermissionDisplay(clientType) {
+  const browserExtPerms = document.getElementById('browserExtensionPermissions');
+  const pcClientPerms = document.getElementById('pcClientPermissions');
+  if (clientType === 'pc-client') {
+    browserExtPerms.style.display = 'none';
+    pcClientPerms.style.display = 'block';
+  } else {
+    browserExtPerms.style.display = 'block';
+    pcClientPerms.style.display = 'none';
   }
 }
 
@@ -650,23 +671,44 @@ async function savePermissions() {
   const clientType = elements.permissionClientType.value;
   const packageType = elements.permissionPackageType.value;
   
-  const permissions = {
-    prompt_word: {
-      daily_limit: elements.promptWordUnlimited.checked ? -1 : parseInt(elements.promptWordDailyLimit.value),
-      enable_like_filter: false
-    },
-    download: {
-      daily_limit: elements.downloadUnlimited.checked ? -1 : parseInt(elements.downloadDailyLimit.value)
-    },
-    search: {
-      high_value_notes: {
-        daily_limit: elements.highValueNotesUnlimited.checked ? -1 : parseInt(elements.highValueNotesDailyLimit.value)
+  let permissions;
+  if (clientType === 'pc-client') {
+    // PC客户端权限
+    permissions = {
+      auto_use: {
+        device_count: elements.autoUseDeviceCountUnlimited.checked ? -1 : parseInt(elements.autoUseDeviceCount.value),
+        device_time: elements.autoUseDeviceTimeUnlimited.checked ? -1 : parseInt(elements.autoUseDeviceTime.value)
       },
-      keyword_expansion: {
-        daily_limit: elements.keywordExpansionUnlimited.checked ? -1 : parseInt(elements.keywordExpansionDailyLimit.value)
+      pdf: {
+        daily_limit: elements.pdfUnlimited.checked ? -1 : parseInt(elements.pdfDailyLimit.value)
+      },
+      cover: {
+        daily_limit: elements.coverUnlimited.checked ? -1 : parseInt(elements.coverDailyLimit.value)
+      },
+      transfer: {
+        daily_limit: elements.transferUnlimited.checked ? -1 : parseInt(elements.transferDailyLimit.value)
       }
-    }
-  };
+    };
+  } else {
+    // 浏览器插件权限
+    permissions = {
+      prompt_word: {
+        daily_limit: elements.promptWordUnlimited.checked ? -1 : parseInt(elements.promptWordDailyLimit.value),
+        enable_like_filter: false
+      },
+      download: {
+        daily_limit: elements.downloadUnlimited.checked ? -1 : parseInt(elements.downloadDailyLimit.value)
+      },
+      search: {
+        high_value_notes: {
+          daily_limit: elements.highValueNotesUnlimited.checked ? -1 : parseInt(elements.highValueNotesDailyLimit.value)
+        },
+        keyword_expansion: {
+          daily_limit: elements.keywordExpansionUnlimited.checked ? -1 : parseInt(elements.keywordExpansionDailyLimit.value)
+        }
+      }
+    };
+  }
   
   try {
     const result = await apiRequest('/permissions/set', {
@@ -702,48 +744,101 @@ async function loadPermissions(clientType, packageType) {
       if (permissionsConfig) {
         const permissions = permissionsConfig.permissions;
         
-        // 填充表单
-        if (permissions.prompt_word) {
-          elements.promptWordDailyLimit.value = permissions.prompt_word.daily_limit === -1 ? 10 : permissions.prompt_word.daily_limit;
-          elements.promptWordUnlimited.checked = permissions.prompt_word.daily_limit === -1;
-          toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
-        }
-        
-        if (permissions.download) {
-          elements.downloadDailyLimit.value = permissions.download.daily_limit === -1 ? 5 : permissions.download.daily_limit;
-          elements.downloadUnlimited.checked = permissions.download.daily_limit === -1;
-          toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
-        }
-        
-        if (permissions.search) {
-          if (permissions.search.high_value_notes) {
-            elements.highValueNotesDailyLimit.value = permissions.search.high_value_notes.daily_limit === -1 ? 3 : permissions.search.high_value_notes.daily_limit;
-            elements.highValueNotesUnlimited.checked = permissions.search.high_value_notes.daily_limit === -1;
-            toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
+        if (clientType === 'pc-client') {
+          // PC客户端权限填充
+          if (permissions.auto_use) {
+            elements.autoUseDeviceCount.value = permissions.auto_use.device_count === -1 ? 3 : permissions.auto_use.device_count;
+            elements.autoUseDeviceCountUnlimited.checked = permissions.auto_use.device_count === -1;
+            toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount);
+            
+            elements.autoUseDeviceTime.value = permissions.auto_use.device_time === -1 ? 60 : permissions.auto_use.device_time;
+            elements.autoUseDeviceTimeUnlimited.checked = permissions.auto_use.device_time === -1;
+            toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime);
           }
           
-          if (permissions.search.keyword_expansion) {
-            elements.keywordExpansionDailyLimit.value = permissions.search.keyword_expansion.daily_limit === -1 ? 10 : permissions.search.keyword_expansion.daily_limit;
-            elements.keywordExpansionUnlimited.checked = permissions.search.keyword_expansion.daily_limit === -1;
-            toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+          if (permissions.pdf) {
+            elements.pdfDailyLimit.value = permissions.pdf.daily_limit === -1 ? 30 : permissions.pdf.daily_limit;
+            elements.pdfUnlimited.checked = permissions.pdf.daily_limit === -1;
+            toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit);
+          }
+          
+          if (permissions.cover) {
+            elements.coverDailyLimit.value = permissions.cover.daily_limit === -1 ? 30 : permissions.cover.daily_limit;
+            elements.coverUnlimited.checked = permissions.cover.daily_limit === -1;
+            toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit);
+          }
+          
+          if (permissions.transfer) {
+            elements.transferDailyLimit.value = permissions.transfer.daily_limit === -1 ? 30 : permissions.transfer.daily_limit;
+            elements.transferUnlimited.checked = permissions.transfer.daily_limit === -1;
+            toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit);
+          }
+        } else {
+          // 浏览器插件权限填充
+          if (permissions.prompt_word) {
+            elements.promptWordDailyLimit.value = permissions.prompt_word.daily_limit === -1 ? 10 : permissions.prompt_word.daily_limit;
+            elements.promptWordUnlimited.checked = permissions.prompt_word.daily_limit === -1;
+            toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
+          }
+          
+          if (permissions.download) {
+            elements.downloadDailyLimit.value = permissions.download.daily_limit === -1 ? 5 : permissions.download.daily_limit;
+            elements.downloadUnlimited.checked = permissions.download.daily_limit === -1;
+            toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
+          }
+          
+          if (permissions.search) {
+            if (permissions.search.high_value_notes) {
+              elements.highValueNotesDailyLimit.value = permissions.search.high_value_notes.daily_limit === -1 ? 3 : permissions.search.high_value_notes.daily_limit;
+              elements.highValueNotesUnlimited.checked = permissions.search.high_value_notes.daily_limit === -1;
+              toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
+            }
+            
+            if (permissions.search.keyword_expansion) {
+              elements.keywordExpansionDailyLimit.value = permissions.search.keyword_expansion.daily_limit === -1 ? 10 : permissions.search.keyword_expansion.daily_limit;
+              elements.keywordExpansionUnlimited.checked = permissions.search.keyword_expansion.daily_limit === -1;
+              toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+            }
           }
         }
       } else {
         // 如果没有找到配置，使用默认值
-        elements.promptWordDailyLimit.value = 10;
-        elements.promptWordUnlimited.checked = false;
-        elements.downloadDailyLimit.value = 5;
-        elements.downloadUnlimited.checked = false;
-        elements.highValueNotesDailyLimit.value = 3;
-        elements.highValueNotesUnlimited.checked = false;
-        elements.keywordExpansionDailyLimit.value = 10;
-        elements.keywordExpansionUnlimited.checked = false;
-        
-        // 启用所有输入框
-        toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
-        toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
-        toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
-        toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+        if (clientType === 'pc-client') {
+          // PC客户端默认值
+          elements.autoUseDeviceCount.value = 3;
+          elements.autoUseDeviceCountUnlimited.checked = false;
+          elements.autoUseDeviceTime.value = 60;
+          elements.autoUseDeviceTimeUnlimited.checked = false;
+          elements.pdfDailyLimit.value = 30;
+          elements.pdfUnlimited.checked = false;
+          elements.coverDailyLimit.value = 30;
+          elements.coverUnlimited.checked = false;
+          elements.transferDailyLimit.value = 30;
+          elements.transferUnlimited.checked = false;
+          
+          // 启用所有输入框
+          toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount);
+          toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime);
+          toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit);
+          toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit);
+          toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit);
+        } else {
+          // 浏览器插件默认值
+          elements.promptWordDailyLimit.value = 10;
+          elements.promptWordUnlimited.checked = false;
+          elements.downloadDailyLimit.value = 5;
+          elements.downloadUnlimited.checked = false;
+          elements.highValueNotesDailyLimit.value = 3;
+          elements.highValueNotesUnlimited.checked = false;
+          elements.keywordExpansionDailyLimit.value = 10;
+          elements.keywordExpansionUnlimited.checked = false;
+          
+          // 启用所有输入框
+          toggleLimitInput(elements.promptWordUnlimited, elements.promptWordDailyLimit);
+          toggleLimitInput(elements.downloadUnlimited, elements.downloadDailyLimit);
+          toggleLimitInput(elements.highValueNotesUnlimited, elements.highValueNotesDailyLimit);
+          toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit);
+        }
       }
     } else {
       showToast(result.message || '加载失败');
@@ -773,14 +868,42 @@ function renderPermissionsList(permissions) {
   let html = '';
   
   permissions.forEach(item => {
+    let metaHtml = '';
+    if (item.client_type === 'pc-client') {
+      // PC客户端权限显示
+      const autoUse = item.permissions.auto_use || {};
+      const pdf = item.permissions.pdf || {};
+      const cover = item.permissions.cover || {};
+      const transfer = item.permissions.transfer || {};
+      
+      metaHtml = `
+        <span>养号设备: ${autoUse.device_count === -1 ? '无限制' : autoUse.device_count + '台/天'}</span>
+        <span>养号时长: ${autoUse.device_time === -1 ? '无限制' : autoUse.device_time + '分钟'}</span>
+        <span>PDF: ${pdf.daily_limit === -1 ? '无限制' : pdf.daily_limit + '次/天'}</span>
+        <span>封面: ${cover.daily_limit === -1 ? '无限制' : cover.daily_limit + '次/天'}</span>
+        <span>传输: ${transfer.daily_limit === -1 ? '无限制' : transfer.daily_limit + '次/天'}</span>
+      `;
+    } else {
+      // 浏览器插件权限显示
+      const promptWord = item.permissions.prompt_word || {};
+      const download = item.permissions.download || {};
+      const search = item.permissions.search || {};
+      const highValueNotes = search.high_value_notes || {};
+      const keywordExpansion = search.keyword_expansion || {};
+      
+      metaHtml = `
+        <span>提示词: ${promptWord.daily_limit === -1 ? '无限制' : promptWord.daily_limit + '次/天'}</span>
+        <span>下载: ${download.daily_limit === -1 ? '无限制' : download.daily_limit + '次/天'}</span>
+        <span>高价值笔记: ${highValueNotes.daily_limit === -1 ? '无限制' : highValueNotes.daily_limit + '次/天'}</span>
+        <span>关键词拓展: ${keywordExpansion.daily_limit === -1 ? '无限制' : keywordExpansion.daily_limit + '次/天'}</span>
+      `;
+    }
+    
     html += `
       <div class="list-item">
         <div class="title">${getClientTypeText(item.client_type)} - ${getPackageText(item.package_type)}</div>
         <div class="meta">
-          <span>提示词: ${item.permissions.prompt_word.daily_limit === -1 ? '无限制' : item.permissions.prompt_word.daily_limit + '次/天'}</span>
-          <span>下载: ${item.permissions.download.daily_limit === -1 ? '无限制' : item.permissions.download.daily_limit + '次/天'}</span>
-          <span>高价值笔记: ${item.permissions.search.high_value_notes.daily_limit === -1 ? '无限制' : item.permissions.search.high_value_notes.daily_limit + '次/天'}</span>
-          <span>关键词拓展: ${item.permissions.search.keyword_expansion.daily_limit === -1 ? '无限制' : item.permissions.search.keyword_expansion.daily_limit + '次/天'}</span>
+          ${metaHtml}
         </div>
       </div>
     `;

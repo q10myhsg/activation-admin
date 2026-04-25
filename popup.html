@@ -168,6 +168,7 @@
        
         </div>
         
+        <div id="browserExtensionPermissions">
         <h4>提示词管理</h4>
         <div class="form-row">
           <div class="form-group">
@@ -223,9 +224,79 @@
             </label>
           </div>
         </div>
+        </div>
         
         <button id="savePermissionsBtn" class="btn btn-success">保存权限设置</button>
         <button id="loadAllPermissionsBtn" class="btn btn-secondary">查看所有权限配置</button>
+      </div>
+      
+      <!-- PC客户端权限设置 -->
+      <div id="pcClientPermissions" style="display:none;">
+        <h4>自动养号功能</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="autoUseDeviceCount">每日养号设备数</label>
+            <input type="number" id="autoUseDeviceCount" value="3" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="autoUseDeviceCountUnlimited">
+              无限制
+            </label>
+          </div>
+          <div class="form-group">
+            <label for="autoUseDeviceTime">单设备养号时长(分钟)</label>
+            <input type="number" id="autoUseDeviceTime" value="60" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="autoUseDeviceTimeUnlimited">
+              无限制
+            </label>
+          </div>
+        </div>
+        
+        <h4>PDF生成功能</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pdfDailyLimit">每日限制</label>
+            <input type="number" id="pdfDailyLimit" value="30" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="pdfUnlimited">
+              无限制
+            </label>
+          </div>
+        </div>
+        
+        <h4>封面生成功能</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="coverDailyLimit">每日限制</label>
+            <input type="number" id="coverDailyLimit" value="30" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="coverUnlimited">
+              无限制
+            </label>
+          </div>
+        </div>
+        
+        <h4>文件传输功能</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="transferDailyLimit">每日限制</label>
+            <input type="number" id="transferDailyLimit" value="30" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="transferUnlimited">
+              无限制
+            </label>
+          </div>
+        </div>
       </div>
       
 
