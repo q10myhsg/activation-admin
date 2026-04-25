@@ -60,8 +60,12 @@ const elements = {
   // PC客户端权限相关
   autoUseDeviceCount: document.getElementById('autoUseDeviceCount'),
   autoUseDeviceCountUnlimited: document.getElementById('autoUseDeviceCountUnlimited'),
+  autoUseDailyCount: document.getElementById('autoUseDailyCount'),
+  autoUseDailyCountUnlimited: document.getElementById('autoUseDailyCountUnlimited'),
   autoUseDeviceTime: document.getElementById('autoUseDeviceTime'),
   autoUseDeviceTimeUnlimited: document.getElementById('autoUseDeviceTimeUnlimited'),
+  createDailyLimit: document.getElementById('createDailyLimit'),
+  createUnlimited: document.getElementById('createUnlimited'),
   pdfDailyLimit: document.getElementById('pdfDailyLimit'),
   pdfUnlimited: document.getElementById('pdfUnlimited'),
   coverDailyLimit: document.getElementById('coverDailyLimit'),
@@ -179,7 +183,9 @@ function initEventListeners() {
   elements.keywordExpansionUnlimited.addEventListener('change', () => toggleLimitInput(elements.keywordExpansionUnlimited, elements.keywordExpansionDailyLimit));
   // PC客户端无限制复选框事件
   elements.autoUseDeviceCountUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount));
+  elements.autoUseDailyCountUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDailyCountUnlimited, elements.autoUseDailyCount));
   elements.autoUseDeviceTimeUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime));
+  elements.createUnlimited.addEventListener('change', () => toggleLimitInput(elements.createUnlimited, elements.createDailyLimit));
   elements.pdfUnlimited.addEventListener('change', () => toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit));
   elements.coverUnlimited.addEventListener('change', () => toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit));
   elements.transferUnlimited.addEventListener('change', () => toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit));
@@ -688,7 +694,11 @@ async function savePermissions() {
     permissions = {
       auto_use: {
         device_count: elements.autoUseDeviceCountUnlimited.checked ? -1 : parseInt(elements.autoUseDeviceCount.value),
+        daily_count: elements.autoUseDailyCountUnlimited.checked ? -1 : parseInt(elements.autoUseDailyCount.value),
         device_time: elements.autoUseDeviceTimeUnlimited.checked ? -1 : parseInt(elements.autoUseDeviceTime.value)
+      },
+      create: {
+        daily_limit: elements.createUnlimited.checked ? -1 : parseInt(elements.createDailyLimit.value)
       },
       pdf: {
         daily_limit: elements.pdfUnlimited.checked ? -1 : parseInt(elements.pdfDailyLimit.value)
@@ -762,9 +772,19 @@ async function loadPermissions(clientType, packageType) {
             elements.autoUseDeviceCountUnlimited.checked = permissions.auto_use.device_count === -1;
             toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount);
             
+            elements.autoUseDailyCount.value = permissions.auto_use.daily_count === -1 ? 9 : permissions.auto_use.daily_count;
+            elements.autoUseDailyCountUnlimited.checked = permissions.auto_use.daily_count === -1;
+            toggleLimitInput(elements.autoUseDailyCountUnlimited, elements.autoUseDailyCount);
+            
             elements.autoUseDeviceTime.value = permissions.auto_use.device_time === -1 ? 60 : permissions.auto_use.device_time;
             elements.autoUseDeviceTimeUnlimited.checked = permissions.auto_use.device_time === -1;
             toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime);
+          }
+          
+          if (permissions.create) {
+            elements.createDailyLimit.value = permissions.create.daily_limit === -1 ? 15 : permissions.create.daily_limit;
+            elements.createUnlimited.checked = permissions.create.daily_limit === -1;
+            toggleLimitInput(elements.createUnlimited, elements.createDailyLimit);
           }
           
           if (permissions.pdf) {
@@ -818,8 +838,12 @@ async function loadPermissions(clientType, packageType) {
           // PC客户端默认值
           elements.autoUseDeviceCount.value = 3;
           elements.autoUseDeviceCountUnlimited.checked = false;
+          elements.autoUseDailyCount.value = 9;
+          elements.autoUseDailyCountUnlimited.checked = false;
           elements.autoUseDeviceTime.value = 60;
           elements.autoUseDeviceTimeUnlimited.checked = false;
+          elements.createDailyLimit.value = 15;
+          elements.createUnlimited.checked = false;
           elements.pdfDailyLimit.value = 30;
           elements.pdfUnlimited.checked = false;
           elements.coverDailyLimit.value = 30;
@@ -829,7 +853,9 @@ async function loadPermissions(clientType, packageType) {
           
           // 启用所有输入框
           toggleLimitInput(elements.autoUseDeviceCountUnlimited, elements.autoUseDeviceCount);
+          toggleLimitInput(elements.autoUseDailyCountUnlimited, elements.autoUseDailyCount);
           toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime);
+          toggleLimitInput(elements.createUnlimited, elements.createDailyLimit);
           toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit);
           toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit);
           toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit);
@@ -883,13 +909,16 @@ function renderPermissionsList(permissions) {
     if (item.client_type === 'pc-client') {
       // PC客户端权限显示
       const autoUse = item.permissions.auto_use || {};
+      const create = item.permissions.create || {};
       const pdf = item.permissions.pdf || {};
       const cover = item.permissions.cover || {};
       const transfer = item.permissions.transfer || {};
       
       metaHtml = `
         <span>养号设备: ${autoUse.device_count === -1 ? '无限制' : autoUse.device_count + '台/天'}</span>
+        <span>养号次数: ${autoUse.daily_count === -1 ? '无限制' : autoUse.daily_count + '次/天'}</span>
         <span>养号时长: ${autoUse.device_time === -1 ? '无限制' : autoUse.device_time + '分钟'}</span>
+        <span>创作: ${create.daily_limit === -1 ? '无限制' : create.daily_limit + '次/天'}</span>
         <span>PDF: ${pdf.daily_limit === -1 ? '无限制' : pdf.daily_limit + '次/天'}</span>
         <span>封面: ${cover.daily_limit === -1 ? '无限制' : cover.daily_limit + '次/天'}</span>
         <span>传输: ${transfer.daily_limit === -1 ? '无限制' : transfer.daily_limit + '次/天'}</span>

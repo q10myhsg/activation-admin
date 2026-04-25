@@ -245,12 +245,36 @@
             </label>
           </div>
           <div class="form-group">
+            <label for="autoUseDailyCount">每日养号次数</label>
+            <input type="number" id="autoUseDailyCount" value="9" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="autoUseDailyCountUnlimited">
+              无限制
+            </label>
+          </div>
+          <div class="form-group">
             <label for="autoUseDeviceTime">单设备养号时长(分钟)</label>
             <input type="number" id="autoUseDeviceTime" value="60" min="0" max="9999">
           </div>
           <div class="form-group">
             <label>
               <input type="checkbox" id="autoUseDeviceTimeUnlimited">
+              无限制
+            </label>
+          </div>
+        </div>
+        
+        <h4>内容创作功能</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="createDailyLimit">每日限制</label>
+            <input type="number" id="createDailyLimit" value="15" min="0" max="9999">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="createUnlimited">
               无限制
             </label>
           </div>
