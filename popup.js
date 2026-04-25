@@ -57,6 +57,17 @@ const elements = {
   loadAllPermissionsBtn: document.getElementById('loadAllPermissionsBtn'),
   permissionsList: document.getElementById('permissionsList'),
   permissionsListContainer: document.getElementById('permissionsListContainer'),
+  // PC客户端权限相关
+  autoUseDeviceCount: document.getElementById('autoUseDeviceCount'),
+  autoUseDeviceCountUnlimited: document.getElementById('autoUseDeviceCountUnlimited'),
+  autoUseDeviceTime: document.getElementById('autoUseDeviceTime'),
+  autoUseDeviceTimeUnlimited: document.getElementById('autoUseDeviceTimeUnlimited'),
+  pdfDailyLimit: document.getElementById('pdfDailyLimit'),
+  pdfUnlimited: document.getElementById('pdfUnlimited'),
+  coverDailyLimit: document.getElementById('coverDailyLimit'),
+  coverUnlimited: document.getElementById('coverUnlimited'),
+  transferDailyLimit: document.getElementById('transferDailyLimit'),
+  transferUnlimited: document.getElementById('transferUnlimited'),
   // 修改弹窗
   updateModal: document.getElementById('updateModal'),
   updateDurationSelect: document.getElementById('updateDurationSelect'),
