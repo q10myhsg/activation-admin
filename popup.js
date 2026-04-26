@@ -66,8 +66,6 @@ const elements = {
   autoUseDeviceTimeUnlimited: document.getElementById('autoUseDeviceTimeUnlimited'),
   createDailyLimit: document.getElementById('createDailyLimit'),
   createUnlimited: document.getElementById('createUnlimited'),
-  pdfDailyLimit: document.getElementById('pdfDailyLimit'),
-  pdfUnlimited: document.getElementById('pdfUnlimited'),
   coverDailyLimit: document.getElementById('coverDailyLimit'),
   coverUnlimited: document.getElementById('coverUnlimited'),
   transferDailyLimit: document.getElementById('transferDailyLimit'),
@@ -186,7 +184,6 @@ function initEventListeners() {
   elements.autoUseDailyCountUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDailyCountUnlimited, elements.autoUseDailyCount));
   elements.autoUseDeviceTimeUnlimited.addEventListener('change', () => toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime));
   elements.createUnlimited.addEventListener('change', () => toggleLimitInput(elements.createUnlimited, elements.createDailyLimit));
-  elements.pdfUnlimited.addEventListener('change', () => toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit));
   elements.coverUnlimited.addEventListener('change', () => toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit));
   elements.transferUnlimited.addEventListener('change', () => toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit));
 } 
@@ -700,9 +697,6 @@ async function savePermissions() {
       create: {
         daily_limit: elements.createUnlimited.checked ? -1 : parseInt(elements.createDailyLimit.value)
       },
-      pdf: {
-        daily_limit: elements.pdfUnlimited.checked ? -1 : parseInt(elements.pdfDailyLimit.value)
-      },
       cover: {
         daily_limit: elements.coverUnlimited.checked ? -1 : parseInt(elements.coverDailyLimit.value)
       },
@@ -787,12 +781,6 @@ async function loadPermissions(clientType, packageType) {
             toggleLimitInput(elements.createUnlimited, elements.createDailyLimit);
           }
           
-          if (permissions.pdf) {
-            elements.pdfDailyLimit.value = permissions.pdf.daily_limit === -1 ? 30 : permissions.pdf.daily_limit;
-            elements.pdfUnlimited.checked = permissions.pdf.daily_limit === -1;
-            toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit);
-          }
-          
           if (permissions.cover) {
             elements.coverDailyLimit.value = permissions.cover.daily_limit === -1 ? 30 : permissions.cover.daily_limit;
             elements.coverUnlimited.checked = permissions.cover.daily_limit === -1;
@@ -844,8 +832,6 @@ async function loadPermissions(clientType, packageType) {
           elements.autoUseDeviceTimeUnlimited.checked = false;
           elements.createDailyLimit.value = 15;
           elements.createUnlimited.checked = false;
-          elements.pdfDailyLimit.value = 30;
-          elements.pdfUnlimited.checked = false;
           elements.coverDailyLimit.value = 30;
           elements.coverUnlimited.checked = false;
           elements.transferDailyLimit.value = 30;
@@ -856,7 +842,6 @@ async function loadPermissions(clientType, packageType) {
           toggleLimitInput(elements.autoUseDailyCountUnlimited, elements.autoUseDailyCount);
           toggleLimitInput(elements.autoUseDeviceTimeUnlimited, elements.autoUseDeviceTime);
           toggleLimitInput(elements.createUnlimited, elements.createDailyLimit);
-          toggleLimitInput(elements.pdfUnlimited, elements.pdfDailyLimit);
           toggleLimitInput(elements.coverUnlimited, elements.coverDailyLimit);
           toggleLimitInput(elements.transferUnlimited, elements.transferDailyLimit);
         } else {
@@ -910,7 +895,6 @@ function renderPermissionsList(permissions) {
       // PC客户端权限显示
       const autoUse = item.permissions.auto_use || {};
       const create = item.permissions.create || {};
-      const pdf = item.permissions.pdf || {};
       const cover = item.permissions.cover || {};
       const transfer = item.permissions.transfer || {};
       
@@ -918,8 +902,7 @@ function renderPermissionsList(permissions) {
         <span>养号设备: ${autoUse.device_count === -1 ? '无限制' : autoUse.device_count + '台/天'}</span>
         <span>养号次数: ${autoUse.daily_count === -1 ? '无限制' : autoUse.daily_count + '次/天'}</span>
         <span>养号时长: ${autoUse.device_time === -1 ? '无限制' : autoUse.device_time + '分钟'}</span>
-        <span>创作: ${create.daily_limit === -1 ? '无限制' : create.daily_limit + '次/天'}</span>
-        <span>PDF: ${pdf.daily_limit === -1 ? '无限制' : pdf.daily_limit + '次/天'}</span>
+        <span>内容创作: ${create.daily_limit === -1 ? '无限制' : create.daily_limit + '次/天'}</span>
         <span>封面: ${cover.daily_limit === -1 ? '无限制' : cover.daily_limit + '次/天'}</span>
         <span>传输: ${transfer.daily_limit === -1 ? '无限制' : transfer.daily_limit + '次/天'}</span>
       `;
