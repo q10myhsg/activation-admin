@@ -45,6 +45,10 @@ const elements = {
   // 权限管理相关
   permissionClientType: document.getElementById('permissionClientType'),
   permissionPackageType: document.getElementById('permissionPackageType'),
+  androidAutoUse: document.getElementById('androidAutoUse'),
+  androidEnabled: document.getElementById('androidEnabled'),
+  androidDailyCount: document.getElementById('androidDailyCount'),
+  androidDeviceTime: document.getElementById('androidDeviceTime'),
   promptWordDailyLimit: document.getElementById('promptWordDailyLimit'),
   promptWordUnlimited: document.getElementById('promptWordUnlimited'),
   downloadDailyLimit: document.getElementById('downloadDailyLimit'),
@@ -79,10 +83,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 // 加载配置
 async function loadConfig() {
   const result = await chrome.storage.local.get(['apiBaseUrl', 'apiKey']);
-  console.log('加载配置结果:', result);
   config.apiBaseUrl = result.apiBaseUrl || '';
   config.apiKey = result.apiKey || '';
-  console.log('加载后的配置:', config);
 }
 
 // 初始化事件监听
@@ -605,8 +607,37 @@ function toggleLimitInput(checkbox, input) {
 async function savePermissions() {
   const clientType = elements.permissionClientType.value;
   const packageType = elements.permissionPackageType.value;
+
+  // Preserve entitlement fields that this version of the editor does not expose.
+  let existing;
+  try {
+    const response = await apiRequest('/permissions/list', {});
+    if (response.status !== 'success') { showToast('未能读取原权限，未保存'); return; }
+    existing = response.data.items.find(item => item.client_type === clientType && item.package_type === packageType)?.permissions || {};
+  } catch (_) { showToast('未能读取原权限，未保存'); return; }
+  if (clientType !== elements.permissionClientType.value || packageType !== elements.permissionPackageType.value) return;
+
+  if (clientType === 'android-client') {
+    const daily = Number(elements.androidDailyCount.value);
+    const minutes = Number(elements.androidDeviceTime.value);
+    const enabled = elements.androidEnabled.checked;
+    if (![daily, minutes].every(value => Number.isInteger(value) && value >= -1) ||
+        (enabled && (daily === 0 || minutes === 0))) {
+      showToast('次数和时长须为 -1 或非负整数，启用时不能为 0'); return;
+    }
+    try {
+      const result = await apiRequest('/permissions/set', {
+        client_type: clientType, package_type: packageType,
+        permissions: {...existing, auto_use: {...existing.auto_use, enabled, device_count: 1, daily_count: daily, device_time: minutes}}
+      });
+      showToast(result.message || (result.status === 'success' ? '保存成功' : '保存失败'));
+      if (result.status === 'success') await loadPermissions(clientType, packageType);
+    } catch (_) { showToast('保存失败'); }
+    return;
+  }
   
   const permissions = {
+    ...existing,
     prompt_word: {
       daily_limit: elements.promptWordUnlimited.checked ? -1 : parseInt(elements.promptWordDailyLimit.value),
       enable_like_filter: false
@@ -644,9 +675,11 @@ async function savePermissions() {
 
 // 加载权限设置
 async function loadPermissions(clientType, packageType) {
+  elements.androidAutoUse.style.display = clientType === 'android-client' ? 'block' : 'none';
   try {
     // 先获取所有权限配置
     const result = await apiRequest('/permissions/list', {});
+    if (clientType !== elements.permissionClientType.value || packageType !== elements.permissionPackageType.value) return;
     
     if (result.status === 'success') {
       const allPermissions = result.data.items;
@@ -654,6 +687,10 @@ async function loadPermissions(clientType, packageType) {
       const permissionsConfig = allPermissions.find(item => 
         item.client_type === clientType && item.package_type === packageType
       );
+      const autoUse = permissionsConfig?.permissions?.auto_use || {};
+      elements.androidEnabled.checked = autoUse.enabled === true;
+      elements.androidDailyCount.value = Number.isInteger(autoUse.daily_count) ? autoUse.daily_count : 0;
+      elements.androidDeviceTime.value = Number.isInteger(autoUse.device_time) ? autoUse.device_time : 0;
       
       if (permissionsConfig) {
         const permissions = permissionsConfig.permissions;
@@ -729,6 +766,17 @@ function renderPermissionsList(permissions) {
   let html = '';
   
   permissions.forEach(item => {
+    if (item.client_type === 'android-client') {
+      const autoUse = item.permissions?.auto_use || {};
+      const limit = value => value === -1 ? '不限' : Number.isInteger(value) ? String(value) : '未配置';
+      const packageLabel = {basic: '基础版', premium: '高级版', vip: 'VIP版'}[item.package_type] || '自定义套餐';
+      html += `<div class="list-item"><div class="title">Android客户端 - ${packageLabel}</div><div class="meta">
+        <span>养号：${autoUse.enabled === true ? '启用' : '停用'}</span>
+        <span>每日任务：${limit(autoUse.daily_count)}</span>
+        <span>单次分钟：${limit(autoUse.device_time)}</span>
+        <span>一码一手机</span></div></div>`;
+      return;
+    }
     html += `
       <div class="list-item">
         <div class="title">${getClientTypeText(item.client_type)} - ${getPackageText(item.package_type)}</div>
@@ -806,7 +854,8 @@ function getPackageText(type) {
 function getClientTypeText(type) {
   const map = {
     'browser-extension': '浏览器插件',
-    'pc-client': 'PC客户端'
+    'pc-client': 'PC客户端',
+    'android-client': 'Android客户端'
   };
   return map[type] || type;
 }

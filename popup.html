@@ -55,6 +55,7 @@
             <select id="clientType">
               <option value="browser-extension" selected>浏览器插件</option>
               <option value="pc-client">PC客户端</option>
+              <option value="android-client">Android客户端</option>
             </select>
           </div>
         </div>
@@ -115,6 +116,7 @@
             <select id="filterClientType">
               <option value="browser-extension" selected>浏览器插件</option>
               <option value="pc-client">PC客户端</option>
+              <option value="android-client">Android客户端</option>
             </select>
           </div>
         </div>
@@ -148,6 +150,7 @@
             <select id="permissionClientType">
               <option value="browser-extension" selected>浏览器插件</option>
               <option value="pc-client">PC客户端</option>
+              <option value="android-client">Android客户端</option>
             </select>
           </div>
           <div class="form-group">
@@ -224,6 +227,20 @@
           </div>
         </div>
         
+        <div id="androidAutoUse" style="display:none;">
+          <h4>Android 养号权限（一码一手机）</h4>
+          <label><input type="checkbox" id="androidEnabled">启用养号</label>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="androidDailyCount">每日任务次数（-1 不限）</label>
+              <input type="number" id="androidDailyCount" min="-1" step="1" value="0">
+            </div>
+            <div class="form-group">
+              <label for="androidDeviceTime">单次最长分钟数（-1 不限）</label>
+              <input type="number" id="androidDeviceTime" min="-1" step="1" value="0">
+            </div>
+          </div>
+        </div>
         <button id="savePermissionsBtn" class="btn btn-success">保存权限设置</button>
         <button id="loadAllPermissionsBtn" class="btn btn-secondary">查看所有权限配置</button>
       </div>
